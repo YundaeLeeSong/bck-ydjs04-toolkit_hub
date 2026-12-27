@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Time Manager - Schedules, Local ICS &amp; Zoom - Toolkit Hub{% endblock %}
+
+{% block content %}
+  <!-- [Time & Schedule Manager Top Banner] -->
+  <section class="app-card mb-4">
+    <div class="app-card-body py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <span class="hub-icon flex-shrink-0" style="background-color: #ecfdf5; color: #059669; width: 44px; height: 44px; font-size: 1.25rem;">
+          <i class="bi bi-calendar2-week"></i>
+        </span>
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <span class="badge bg-success-subtle text-success border border-success-subtle text-uppercase fw-bold" style="font-size: 0.7rem;">Time &amp; Schedule Manager</span>
+            <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.75rem;">
+              <i class="bi bi-globe-americas text-primary me-1"></i>Local TZ: <strong id="detectedLocalTzBadge">America/New_York</strong>
+            </span>
+          </div>
+          <h1 class="h5 fw-bold mb-0">1. Session Schedules, Local-Timezone ICS &amp; Zoom Sync</h1>
+          <p class="small text-secondary mb-0">Localized RFC 5545 `.ics` export (`DTSTART;TZID=...` and `VTIMEZONE`) and idempotent Zoom OAuth meeting creation.</p>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button class="btn btn-sm btn-outline-dark fw-semibold" type="button" onclick="openTokenPromptModal('all')">
+          <i class="bi bi-key-fill text-warning me-1"></i>SQLite API Tokens (<span id="configuredTokensCountBadge">0</span>)
+        </button>
+
+        <div class="btn-group btn-group-sm" role="group" aria-label="Time Manager views">
+          <a href="/scheduler/sessions" class="btn btn-success fw-semibold">
+            <i class="bi bi-clock-history me-1"></i>1. Schedules &amp; ICS
+          </a>
+          <a href="/scheduler/students" class="btn btn-outline-secondary">
+            <i class="bi bi-people-fill me-1"></i>2. Students &amp; Report
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- [Credential Readiness Prompt Banner (Shown automatically when required tokens are not yet in SQLite)] -->
+  <div id="schedulerTokenReadinessBanner" class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3 mb-4 d-none">
+    <div class="small">
+      <i class="bi bi-exclamation-triangle-fill me-1"></i>
+      <strong id="schedulerTokenBannerTitle">API Tokens Not Yet Configured in SQLite</strong> -
+      <span id="schedulerTokenBannerText">Trivial settings have default values applied, but required credentials must be entered before using Zoom OAuth or Gmail SMTP.</span>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" class="btn btn-sm btn-dark fw-semibold" onclick="openTokenPromptModal('zoom')">
+        <i class="bi bi-sliders me-1"></i>Prompt &amp; Configure Tokens
+      </button>
+    </div>
+  </div>
+
+  <!-- [Vertically Aligned Stack] (1) Add Scheduled Session Card above (2) Scheduled Sessions Table Card -->
+  <div class="d-flex flex-column gap-4">
+
+    <!-- [Top Card] Add Scheduled Session -->
+    <section class="app-card">
+      <div class="app-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <h2 class="h6 mb-0 fw-bold"><i class="bi bi-plus-circle-fill text-success me-2"></i>Add Scheduled Session</h2>
+          <span class="small text-muted">Configure localized wall-clock date, start time, IANA timezone, duration, and internal note</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <div id="schedLocalRangePreview" class="px-3 py-1 bg-light border rounded-3 small font-monospace text-secondary">
+            Local Window Preview
+          </div>
+          <a href="/scheduler/students" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-person-plus me-1"></i>Manage Students
+          </a>
+        </div>
+      </div>
+
+      <div class="app-card-body">
+        <form id="createScheduleForm">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+              <label for="schedStudentSelect" class="form-label small fw-semibold text-secondary mb-1">Student</label>
+              <select id="schedStudentSelect" class="form-select form-select-sm" required>
+                <option value="">-- Select an active student --</option>
+              </select>
+            </div>
+
+            <div class="col-sm-6 col-md-2">
+              <label for="schedDateInput" class="form-label small fw-semibold text-secondary mb-1">Local Date</label>
+              <input type="date" id="schedDateInput" class="form-control form-control-sm" required>
+            </div>
+
+            <div class="col-sm-6 col-md-2">
+              <label for="schedTimeInput" class="form-label small fw-semibold text-secondary mb-1">Local Start Time</label>
+              <input type="time" id="schedTimeInput" class="form-control form-control-sm" required>
+            </div>
+
+            <div class="col-md-3">
+              <label for="schedTimezoneSelect" class="form-label small fw-semibold text-secondary mb-1">IANA Local Timezone</label>
+              <select id="schedTimezoneSelect" class="form-select form-select-sm">
+                <option value="America/New_York">America/New_York (Eastern)</option>
+                <option value="America/Chicago">America/Chicago (Central)</option>
+                <option value="America/Denver">America/Denver (Mountain)</option>
+                <option value="America/Phoenix">America/Phoenix (MST No DST)</option>
+                <option value="America/Los_Angeles">America/Los_Angeles (Pacific)</option>
+                <option value="America/Anchorage">America/Anchorage (Alaska)</option>
+                <option value="Pacific/Honolulu">Pacific/Honolulu (Hawaii)</option>
+                <option value="Asia/Seoul">Asia/Seoul (KST)</option>
+                <option value="Asia/Tokyo">Asia/Tokyo (JST)</option>
+                <option value="Europe/London">Europe/London (GMT/BST)</option>
+                <option value="Europe/Paris">Europe/Paris (CET/CEST)</option>
+                <option value="Australia/Sydney">Australia/Sydney (AEST)</option>
+                <option value="UTC">UTC</option>
+              </select>
+            </div>
+
+            <div class="col-md-2">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="schedDurationInput" class="form-label small fw-semibold text-secondary mb-0">Duration (min)</label>
+                <div class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-light border py-0 px-1" style="font-size:0.7rem;" onclick="setScheduleDurationPreset(60)">60m</button>
+                  <button type="button" class="btn btn-sm btn-light border py-0 px-1" style="font-size:0.7rem;" onclick="setScheduleDurationPreset(90)">90m</button>
+                  <button type="button" class="btn btn-sm btn-light border py-0 px-1" style="font-size:0.7rem;" onclick="setScheduleDurationPreset(120)">120m</button>
+                </div>
+              </div>
+              <input type="number" id="schedDurationInput" class="form-control form-control-sm" min="10" max="480" step="5" value="60" required>
+            </div>
+
+            <div class="col-md-6">
+              <label for="schedNoteInput" class="form-label small fw-semibold text-secondary mb-1">
+                Note <span class="text-muted fw-normal">(Internal Only - excluded from emails and `.ics`)</span>
+              </label>
+              <input type="text" id="schedNoteInput" class="form-control form-control-sm" placeholder="e.g. $30, Chapter 4 review, online">
+            </div>
+
+            <div class="col-md-3 d-flex align-items-center gap-4 pt-2">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="schedPaidCheck">
+                <label class="form-check-label small fw-semibold" for="schedPaidCheck">Paid</label>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="schedDoneCheck">
+                <label class="form-check-label small fw-semibold" for="schedDoneCheck">Done</label>
+              </div>
+            </div>
+
+            <div class="col-md-3">
+              <button type="submit" id="createScheduleBtn" class="btn btn-success btn-sm w-100 fw-semibold py-2">
+                <i class="bi bi-calendar-plus me-1"></i>Add Session to Schedule
+              </button>
+            </div>
+          </div>
+          <div id="scheduleFormStatus" class="small mt-2 d-none"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- [Bottom Card] Scheduled Sessions Table (Full Width, Vertically Aligned with Add Scheduled Session) -->
+    <section class="app-card">
+      <div class="app-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <h2 class="h6 mb-0 fw-bold" id="schedulesViewTitle">Scheduled Sessions</h2>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="toggleSchedulesViewBtn" onclick="toggleSchedulesArchiveView()">
+            <i class="bi bi-archive me-1"></i>Archive View
+          </button>
+          <select id="schedFilterStudentSelect" class="form-select form-select-sm" style="width: 190px;" onchange="fetchSchedules()">
+            <option value="">All Students</option>
+          </select>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button type="button" class="btn btn-light btn-sm border" id="bulkSchedulesArchiveBtn" onclick="bulkSchedulesAction('archive')">Archive</button>
+          <button type="button" class="btn btn-light btn-sm border text-danger" onclick="bulkSchedulesAction('delete')">Delete</button>
+          <button type="button" id="batchZoomBtn" class="btn btn-sm btn-outline-primary fw-semibold" onclick="syncPendingZoomMeetings()" title="Creates Zoom meetings only for pending sessions without an existing Zoom link">
+            <i class="bi bi-camera-video me-1"></i>Sync Pending Zoom Links
+          </button>
+          <button type="button" class="btn btn-sm btn-success fw-semibold" onclick="downloadLocalTimezoneIcs()" title="Downloads an RFC 5545 .ics calendar using your local timezone (DTSTART;TZID=...)">
+            <i class="bi bi-calendar2-check me-1"></i>Download Local-TZ .ICS
+          </button>
+        </div>
+      </div>
+
+      <div id="scheduleActionStatus" class="px-4 pt-2 small d-none"></div>
+
+      <div class="table-responsive">
+        <table class="table app-table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th style="width: 42px;" class="ps-3">
+                <input type="checkbox" class="form-check-input" id="selectAllSchedules" onclick="toggleSelectAllSchedules()">
+              </th>
+              <th style="min-width: 170px;">Session / Student</th>
+              <th style="min-width: 240px;">Local Date, Time &amp; Timezone</th>
+              <th style="width: 100px;">Duration</th>
+              <th style="min-width: 170px;">Note <span class="text-muted fw-normal text-lowercase">(internal)</span></th>
+              <th style="width: 165px;">Zoom Link</th>
+              <th style="width: 145px;">Status</th>
+              <th class="text-end pe-3" style="width: 155px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="schedulesTableBody">
+            <!-- Populated dynamically by /static/js/app.js -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+{% endblock %}

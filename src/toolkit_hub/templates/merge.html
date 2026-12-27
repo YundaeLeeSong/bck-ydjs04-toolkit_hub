@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Local Media Studio - Merge - Toolkit Hub{% endblock %}
+
+{% block content %}
+  <!-- [Local Media Studio Sub-Navigation Header] Groups (1) Partition and (2) Merge -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <div class="small fw-bold text-uppercase text-muted mb-1">Local Media Studio</div>
+      <h1 class="h5 fw-bold mb-1"><i class="bi bi-intersect text-primary me-2"></i>2. Media Merge Studio</h1>
+      <p class="small text-secondary mb-0">Choose a media type, right-click staged files to add to the merge sequence, right-click merged items to remove back to stage, reorder or shuffle, and append.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <div class="btn-group btn-group-sm" role="group" aria-label="Local Media Studio features">
+        <a href="/studio/partition" class="btn btn-outline-secondary">
+          <i class="bi bi-scissors me-1"></i>1. Partition Feature
+        </a>
+        <a href="/studio/merge" class="btn btn-primary fw-semibold">
+          <i class="bi bi-intersect me-1"></i>2. Merge Feature
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- [Two-column Merge Workflow] Step 1 Stage Pool on left (col-lg-6), Step 2 Merge Append Sequence on right (col-lg-6) -->
+  <div class="row g-4">
+
+    <!-- [Step 1] Staged Local Media Pool (Filter by Media Type & Right-Click to Add to Merge) -->
+    <div class="col-lg-6">
+      <section class="app-card h-100">
+        <div class="app-card-header d-flex justify-content-between align-items-center">
+          <div class="d-flex align-items-center gap-2">
+            <span class="step-badge">Step 1</span>
+            <div>
+              <h2 class="h6 mb-0 fw-bold">Staged Media Pool (Filter by Type)</h2>
+              <span class="small text-muted"><kbd class="bg-light text-dark border">Right-Click</kbd> any item to add it to the Merge Sequence</span>
+            </div>
+          </div>
+          <button class="btn btn-outline-secondary btn-sm" onclick="fetchLocalFiles()">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+          </button>
+        </div>
+
+        <!-- [Media Type & Format Filter Bar] Enforces merging only the same type of media files -->
+        <div class="app-card-body border-bottom bg-light bg-opacity-50 py-3">
+          <div class="row g-2 align-items-center mb-2">
+            <div class="col-sm-5">
+              <label for="mergeTypeSelect" class="form-label small fw-semibold text-secondary mb-0">
+                <i class="bi bi-funnel-fill text-primary me-1"></i>Choose Media Type to Merge
+              </label>
+            </div>
+            <div class="col-sm-7">
+              <select id="mergeTypeSelect" class="form-select form-select-sm" onchange="onMergeTypeFilterChange(this.value)">
+                <option value="">All Detected Types (Auto-locks on first add)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- [Compact Stage / Attach bar] -->
+          <div id="stageDropzone" class="stage-dropzone py-2 px-3 mb-2">
+            <input type="file" id="stageFileInput" class="d-none" multiple accept="video/*,audio/*,.mp4,.m4a,.mp3,.mkv,.mov,.avi,.webm,.wav,.flac,.ogg,.aac">
+            <div class="d-flex align-items-center justify-content-center gap-2">
+              <i class="bi bi-cloud-arrow-up fs-5 text-danger"></i>
+              <span class="small fw-semibold">Attach new local video/audio files (click or drag &amp; drop)</span>
+            </div>
+          </div>
+
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white"><i class="bi bi-folder-symlink"></i></span>
+            <input type="text" id="stagePathInput" class="form-control" placeholder="Or attach a local file path on disk (e.g. C:\Media\clip.mp4)">
+            <button type="button" class="btn btn-outline-secondary fw-semibold" onclick="stageByLocalPath()">
+              Attach Path
+            </button>
+          </div>
+          <div id="stageStatus" class="small mt-2 d-none"></div>
+        </div>
+
+        <!-- [Available Staged Media Pool List] -->
+        <div class="p-3" style="max-height: 540px; overflow-y: auto;">
+          <div id="mergeStagePoolList" class="d-flex flex-column gap-2">
+            <!-- Populated dynamically by /static/js/app.js -->
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- [Step 2] Merge Append Sequence (Right-Click to Remove to Stage, Reorder, Shuffle, and Merge) -->
+    <div class="col-lg-6">
+      <section class="app-card h-100">
+        <div class="app-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="step-badge">Step 2</span>
+            <div>
+              <h2 class="h6 mb-0 fw-bold">Merge Append Sequence (<span id="mergeCountBadge">0</span>)</h2>
+              <span class="small text-muted"><kbd class="bg-light text-dark border">Right-Click</kbd> to remove back to Stage &nbsp;|&nbsp; <kbd class="bg-light text-dark border">Drag</kbd> to reorder</span>
+            </div>
+          </div>
+
+          <div class="d-flex align-items-center gap-1">
+            <button type="button" class="btn btn-sm btn-outline-primary" title="Randomize order of chosen media files" onclick="shuffleMergeSequence()">
+              <i class="bi bi-shuffle me-1"></i>Shuffle
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" title="Reverse current order" onclick="reverseMergeSequence()">
+              <i class="bi bi-arrow-down-up me-1"></i>Reverse
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-danger" title="Return all items to Stage" onclick="clearMergeSequence()">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <div class="app-card-body d-flex flex-column">
+
+          <!-- [Active Merge Type & Total Appended Duration Banner] -->
+          <div class="chosen-media-banner p-3 rounded-3 border mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+              <span class="small fw-semibold text-secondary">Locked Merge Type</span>
+              <span id="mergeLockedTypeBadge" class="badge bg-secondary">None (Choose or Right-Click in Step 1)</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="small text-secondary">Total Appended Duration</span>
+              <span id="mergeTotalDurationBadge" class="badge bg-white text-dark border font-monospace">00:00:00</span>
+            </div>
+          </div>
+
+          <!-- [Ordered Merge Sequence Cards] -->
+          <div id="mergeSequenceContainer" class="ts-list-box d-flex flex-column gap-2 mb-4" style="min-height: 250px; max-height: 360px; overflow-y: auto;">
+            <!-- Populated dynamically by /static/js/app.js -->
+          </div>
+
+          <!-- [Target Output Filename & Optional Stage Flag] -->
+          <div class="mb-3 pb-3 border-bottom">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+              <label for="mergeTargetFilenameInput" class="form-label small fw-semibold text-secondary mb-0">
+                Target Merged Filename <span class="text-muted fw-normal">(Optional)</span>
+              </label>
+              <div class="form-check form-switch mb-0" title="When checked, the merged output file is also staged into the app workspace. Default is off (browser download only).">
+                <input class="form-check-input" type="checkbox" id="mergeStageOutputFlag">
+                <label class="form-check-label small text-secondary" for="mergeStageOutputFlag">
+                  Also Stage Merged File in Workspace
+                </label>
+              </div>
+            </div>
+            <div class="input-group input-group-sm">
+              <input type="text" id="mergeTargetFilenameInput" class="form-control" placeholder="Leave blank to name based on first file (<first>-merged)">
+              <span id="mergeDetectedExtAddon" class="input-group-text bg-light font-monospace fw-semibold">.mp4</span>
+            </div>
+            <div id="mergeNamingPreview" class="form-text small"></div>
+          </div>
+
+          <!-- [Merge Action Button & Downloaded Output Box] -->
+          <button type="button" id="mergeBtn" class="btn btn-primary w-100 py-2 fw-semibold" onclick="startMerging()">
+            <i class="bi bi-intersect me-1"></i><span id="mergeBtnLabel">Merge &amp; Download Appended Media</span>
+          </button>
+          <div id="mergeStatus" class="small mt-2 d-none"></div>
+          <div id="mergeDownloadsBox" class="d-none mt-2 p-2 bg-light border rounded-3"></div>
+
+        </div>
+      </section>
+    </div>
+
+  </div>
+{% endblock %}

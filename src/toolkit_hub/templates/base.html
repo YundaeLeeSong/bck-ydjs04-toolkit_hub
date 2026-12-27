@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Toolkit Hub{% endblock %}</title>
+  <!-- [Typography] Inter font family -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- [Framework] Bootstrap 5 and Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <!-- [Application stylesheet] Unified industrial dashboard styles -->
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+  <!-- [Navigation bar] Shared header with service menu, Local Media Studio, and Time & Schedule Manager -->
+  <header class="app-navbar">
+    <div class="container-xxl d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <a href="/" class="d-flex align-items-center gap-3 text-decoration-none text-dark">
+          <span class="brand-mark"><i class="bi bi-collection-play-fill"></i></span>
+          <div>
+            <span class="h6 mb-0 fw-bold d-block">Toolkit Hub</span>
+            <span class="small text-muted">Media, PDF &amp; Time Utilities</span>
+          </div>
+        </a>
+
+        <!-- [Service navigation menu] -->
+        <nav class="d-flex flex-wrap align-items-center gap-2" aria-label="Primary service navigation">
+          <a href="/" class="nav-menu-link {% if active_page == 'hub' %}active{% endif %}">
+            <i class="bi bi-grid-1x2-fill me-1"></i>Service Hub
+          </a>
+          <a href="/youtube" class="nav-menu-link {% if active_page == 'youtube' %}active{% endif %}">
+            <i class="bi bi-youtube me-1"></i>YouTube Queue
+          </a>
+
+          <!-- [Grouped Local Media Studio Menu: (1) Partition and (2) Merge] -->
+          <div class="studio-nav-group d-inline-flex align-items-center">
+            <span class="studio-nav-label">
+              <i class="bi bi-sliders me-1"></i>Local Media Studio
+            </span>
+            <a href="/studio/partition" class="nav-menu-link studio-sub-link {% if active_page in ['studio', 'studio_partition'] %}active{% endif %}">
+              <i class="bi bi-scissors me-1"></i>1. Partition
+            </a>
+            <a href="/studio/merge" class="nav-menu-link studio-sub-link {% if active_page == 'studio_merge' %}active{% endif %}">
+              <i class="bi bi-intersect me-1"></i>2. Merge
+            </a>
+          </div>
+
+          <a href="/pdf" class="nav-menu-link {% if active_page == 'pdf_studio' %}active{% endif %}">
+            <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF Studio
+          </a>
+
+          <!-- [Grouped Time & Schedule Manager Menu: (1) Schedules/ICS and (2) Students & Report] -->
+          <div class="studio-nav-group d-inline-flex align-items-center">
+            <span class="studio-nav-label">
+              <i class="bi bi-calendar2-week me-1"></i>Time Manager
+            </span>
+            <a href="/scheduler/sessions" class="nav-menu-link studio-sub-link {% if active_page == 'scheduler_sessions' %}active{% endif %}">
+              <i class="bi bi-clock-history me-1"></i>1. Schedules
+            </a>
+            <a href="/scheduler/students" class="nav-menu-link studio-sub-link {% if active_page == 'scheduler_students' %}active{% endif %}">
+              <i class="bi bi-people-fill me-1"></i>2. Students &amp; Report
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <a href="/youtube" class="badge bg-light text-secondary border px-2 py-2 text-decoration-none">
+          <i class="bi bi-list-task me-1"></i>Queue <strong id="statQueueCount" class="ms-1">0</strong>
+        </a>
+        <a href="/studio/partition" class="badge bg-light text-secondary border px-2 py-2 text-decoration-none">
+          <i class="bi bi-folder2-open me-1"></i>Staged <strong id="statFilesCount" class="ms-1">0</strong>
+        </a>
+        <a href="/pdf" class="badge bg-light text-secondary border px-2 py-2 text-decoration-none">
+          <i class="bi bi-file-earmark-pdf me-1"></i>PDFs <strong id="statPdfsCount" class="ms-1">0</strong>
+        </a>
+        <a href="/scheduler/sessions" class="badge bg-light text-secondary border px-2 py-2 text-decoration-none">
+          <i class="bi bi-calendar-check me-1"></i>Sessions <strong id="statSchedulesCount" class="ms-1">0</strong>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- [Page content container] -->
+  <main class="container-xxl py-4">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- [Guided SQLite API Token & Credential Prompt Modal] -->
+  <div id="tokenPromptModal" class="d-none" style="position:fixed;inset:0;z-index:1060;background:rgba(15,23,42,0.65);overflow-y:auto;padding:24px 12px;">
+    <div class="app-card mx-auto shadow-lg" style="max-width:920px;border:1px solid #cbd5e1;">
+      <div class="app-card-header d-flex flex-wrap justify-content-between align-items-center gap-2 bg-dark text-white">
+        <div>
+          <h2 class="h6 mb-0 fw-bold text-white">
+            <i class="bi bi-shield-lock-fill text-warning me-2"></i><span id="tokenModalTitle">Configure Persisted API Tokens in SQLite (`api_tokens`)</span>
+          </h2>
+          <span id="tokenModalSubtitle" class="small text-light opacity-75">
+            Required service credentials are persisted in the local SQLite database (`tok_`). Trivial settings are pre-filled with default values.
+          </span>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-light" onclick="closeTokenPromptModal()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="app-card-body">
+        <!-- [Prompt Reason Banner when triggered by missing credentials] -->
+        <div id="tokenModalPromptAlert" class="alert alert-warning py-2 px-3 small d-none mb-3"></div>
+
+        <!-- [Service Filter & Legacy Import Toolbar] -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div class="btn-group btn-group-sm" role="group" aria-label="Token service filter">
+            <button type="button" id="tokTabAll" class="btn btn-dark" onclick="setTokenModalServiceFilter('all')">All Services</button>
+            <button type="button" id="tokTabZoom" class="btn btn-outline-dark" onclick="setTokenModalServiceFilter('zoom')">
+              <i class="bi bi-camera-video me-1"></i>Zoom OAuth (<span id="modalZoomReadyBadge">...</span>)
+            </button>
+            <button type="button" id="tokTabSmtp" class="btn btn-outline-dark" onclick="setTokenModalServiceFilter('smtp')">
+              <i class="bi bi-envelope-at me-1"></i>Gmail SMTP &amp; Signature (<span id="modalSmtpReadyBadge">...</span>)
+            </button>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" id="deleteServiceTokensBtn" class="btn btn-sm btn-outline-danger" onclick="deleteActiveServiceTokens()" title="Deletes persisted credentials in SQLite for the currently selected service tab (e.g. when tokens are reset or rotated)">
+              <i class="bi bi-trash3 me-1"></i>Delete Credentials (<span id="deleteServiceBtnLabel">All</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- [Step-by-Step Setup Instructions Box] -->
+        <div id="tokenModalInstructionsBox" class="p-3 rounded-3 border bg-light small mb-3">
+          <div class="fw-bold text-dark mb-1"><i class="bi bi-info-circle-fill text-primary me-1"></i>Setup Instructions &amp; Default Value Behavior</div>
+          <ul class="mb-0 ps-3 text-secondary">
+            <li><strong>Trivial Attributes Pre-Filled</strong> - `SMTP_HOST` (`smtp.gmail.com`), `SMTP_PORT` (`465`), `SMTP_SECURITY` (`SSL`), `EMAIL_TIMEOUT` (`10`), and `EMAIL_NONINTERACTIVE` (`0`) are pre-populated with working defaults. Switching `SMTP_SECURITY` between `SSL` and `STARTTLS` automatically adjusts `SMTP_PORT` (`465` vs `587`).</li>
+            <li><strong>Gmail SMTP Credentials</strong> - Enter `SMTP_USERNAME` (your Gmail address) and `SMTP_PASSWORD` (a 16-character Google App Password created under <em>Google Account -&gt; Security -&gt; 2-Step Verification -&gt; App passwords</em>). `SMTP_SENDER` automatically defaults to `SMTP_USERNAME` when left blank.</li>
+            <li><strong>Zoom Server-to-Server OAuth</strong> - At `marketplace.zoom.us` -&gt; <em>Develop -&gt; Build App -&gt; Server-to-Server OAuth</em>, copy `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, and `ZOOM_CLIENT_SECRET`, add the `meeting:write:admin` (or `meeting:write:meeting`) scope, and activate the app. `ZOOM_ACCESS_TOKEN` is negotiated and cached automatically in SQLite.</li>
+          </ul>
+        </div>
+
+        <!-- [Token Input Cards Grid] -->
+        <div id="tokenModalFieldsGrid" class="row g-3" style="max-height:420px;overflow-y:auto;">
+          <!-- Populated dynamically by /static/js/app.js -->
+        </div>
+
+        <div id="tokenModalStatus" class="small mt-3 d-none"></div>
+
+        <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mt-3 pt-3 border-top">
+          <button type="button" class="btn btn-outline-secondary btn-sm px-3" onclick="closeTokenPromptModal()">Cancel</button>
+          <button type="button" id="tokenModalSaveBtn" class="btn btn-success btn-sm px-4 fw-semibold" onclick="saveModalTokensAndContinue()">
+            <i class="bi bi-floppy-fill me-1"></i>Save to SQLite &amp; Continue
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- [Application script] -->
+  <script src="/static/js/app.js"></script>
+  <script>
+    (function syncPdfBadge() {
+      fetch("/api/pdf/files").then(function (r) { return r.ok ? r.json() : []; }).then(function (docs) {
+        var cnt = String(Array.isArray(docs) ? docs.length : 0);
+        var navEl = document.getElementById("statPdfsCount");
+        var hubEl = document.getElementById("hubPdfsCount");
+        if (navEl) navEl.textContent = cnt;
+        if (hubEl) hubEl.textContent = cnt;
+      }).catch(function () {});
+    })();
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Service Hub - Toolkit Hub{% endblock %}
+
+{% block content %}
+<!-- [Hub hero header] Overview of available local media and time management services -->
+<div class="py-3 mb-4">
+  <h1 class="h4 fw-bold mb-1">Toolkit Hub</h1>
+  <p class="text-secondary mb-0">Select a service module below or use the top navigation menu to switch tools.</p>
+</div>
+
+<!-- [Service cards grid] Menu cards redirecting to YouTube Queue, Local Media Studio, PDF Studio, and Time & Schedule Manager -->
+<div class="row g-4">
+
+  <!-- [Service Group 1] YouTube URL Queue Card -->
+  <div class="col-lg-6">
+    <a href="/youtube" class="app-card hub-card d-block text-decoration-none text-dark h-100">
+      <div class="app-card-body d-flex flex-column h-100">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <span class="hub-icon hub-icon-red">
+            <i class="bi bi-youtube"></i>
+          </span>
+          <span class="badge bg-light text-secondary border px-3 py-2">
+            <strong id="hubQueueCount">0</strong> Active Queue Items
+          </span>
+        </div>
+
+        <h2 class="h5 fw-bold mb-2">YouTube URL Queue</h2>
+        <p class="text-secondary small mb-4">
+          Manage a persistent SQLite queue of YouTube links and download streams in the background into the local
+          workspace.
+        </p>
+
+        <ul class="list-unstyled small text-secondary mb-4">
+          <li class="mb-2"><i class="bi bi-check2-circle text-danger me-2"></i>MP4 video up to 2160p, MP3 192 kbps
+            audio, and raw M4A streams</li>
+          <li class="mb-2"><i class="bi bi-check2-circle text-danger me-2"></i>Bulk download, archive management, and
+            dynamic format switching</li>
+          <li><i class="bi bi-check2-circle text-danger me-2"></i>Automatic registration of downloaded files as Media
+            Objects</li>
+        </ul>
+
+        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+          <span class="fw-semibold text-danger small">Open YouTube URL Queue</span>
+          <i class="bi bi-arrow-right text-danger"></i>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <!-- [Service Group 2] Local Media Studio Group Card: (1) Partition and (2) Merge -->
+  <div class="col-lg-6">
+    <div class="app-card h-100">
+      <div class="app-card-body d-flex flex-column h-100">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <span class="hub-icon hub-icon-slate">
+            <i class="bi bi-sliders"></i>
+          </span>
+          <span class="badge bg-light text-secondary border px-3 py-2">
+            <strong id="hubFilesCount">0</strong> Staged Media Objects
+          </span>
+        </div>
+
+        <h2 class="h5 fw-bold mb-1">Local Media Studio</h2>
+        <p class="text-secondary small mb-3">
+          Stage local video or audio files into the user app-data workspace for interactive timestamp partitioning or same-type
+          merging.
+        </p>
+
+        <div class="d-flex flex-column gap-2 mt-auto">
+          <a href="/studio/partition" class="app-card hub-card d-block text-decoration-none text-dark p-3 border">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-danger">1</span>
+                <h3 class="h6 fw-bold mb-0">Partition Feature</h3>
+              </div>
+              <i class="bi bi-arrow-right text-danger"></i>
+            </div>
+            <p class="small text-secondary mb-0">
+              Play chosen media, right-click timeline to mark cut points, drag pointers, and download clips.
+            </p>
+          </a>
+
+          <a href="/studio/merge" class="app-card hub-card d-block text-decoration-none text-dark p-3 border">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary">2</span>
+                <h3 class="h6 fw-bold mb-0">Merge Feature</h3>
+              </div>
+              <i class="bi bi-arrow-right text-primary"></i>
+            </div>
+            <p class="small text-secondary mb-0">
+              Filter by media type, right-click to add or remove, reorder or shuffle, and append.
+            </p>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- [Service Group 3] PDF Studio Card: Split, Merge & Endorse -->
+  <div class="col-lg-6">
+    <a href="/pdf" class="app-card hub-card d-block text-decoration-none text-dark h-100">
+      <div class="app-card-body d-flex flex-column h-100">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <span class="hub-icon" style="background-color: #fef2f2; color: #b91c1c;">
+            <i class="bi bi-file-earmark-pdf-fill"></i>
+          </span>
+          <span class="badge bg-light text-secondary border px-3 py-2">
+            <strong id="hubPdfsCount">0</strong> Staged PDFs
+          </span>
+        </div>
+
+        <h2 class="h5 fw-bold mb-2">PDF Studio</h2>
+        <p class="text-secondary small mb-4">
+          Stage local PDF documents to split by cut points or explicit page ranges, merge in custom order, and apply rotated circular endorsement stamps.
+        </p>
+
+        <ul class="list-unstyled small text-secondary mb-4">
+          <li class="mb-2"><i class="bi bi-check2-circle text-danger me-2"></i>Split by cut points with custom suffixes or inclusive page ranges (+ ZIP bundle)</li>
+          <li class="mb-2"><i class="bi bi-check2-circle text-danger me-2"></i>Reorder, shuffle, and merge multiple PDFs losslessly via pypdf</li>
+          <li><i class="bi bi-check2-circle text-danger me-2"></i>Live-preview circular stamp endorser supporting single and batch PDFs</li>
+        </ul>
+
+        <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
+          <span class="fw-semibold text-danger small">Open PDF Studio</span>
+          <i class="bi bi-arrow-right text-danger"></i>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <!-- [Service Group 4] Time & Schedule Manager Group Card: (1) Schedules/ICS/Zoom and (2) Students/Email Reports -->
+  <div class="col-lg-6">
+    <div class="app-card h-100">
+      <div class="app-card-body d-flex flex-column h-100">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <span class="hub-icon" style="background-color: #ecfdf5; color: #059669;">
+            <i class="bi bi-calendar2-week"></i>
+          </span>
+          <span class="badge bg-light text-secondary border px-3 py-2">
+            <strong id="hubSchedulesCount">0</strong> Sessions / <strong id="hubStudentsCount">0</strong> Students
+          </span>
+        </div>
+
+        <h2 class="h5 fw-bold mb-1">Time &amp; Schedule Manager</h2>
+        <p class="text-secondary small mb-3">
+          Local-timezone session scheduler with RFC 5545 `.ics` export, Zoom OAuth meeting creation, and Gmail HTML
+          reports.
+        </p>
+
+        <div class="d-flex flex-column gap-2 mt-auto">
+          <a href="/scheduler/sessions" class="app-card hub-card d-block text-decoration-none text-dark p-3 border">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-success">1</span>
+                <h3 class="h6 fw-bold mb-0">Schedules, Local ICS &amp; Zoom</h3>
+              </div>
+              <i class="bi bi-arrow-right text-success"></i>
+            </div>
+            <p class="small text-secondary mb-0">
+              Schedule sessions in your local IANA timezone, export local-time `.ics` calendars, and sync Zoom links.
+            </p>
+          </a>
+
+          <a href="/scheduler/students" class="app-card hub-card d-block text-decoration-none text-dark p-3 border">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-dark">2</span>
+                <h3 class="h6 fw-bold mb-0">Students &amp; Report</h3>
+              </div>
+              <i class="bi bi-arrow-right text-dark"></i>
+            </div>
+            <p class="small text-secondary mb-0">
+              Manage students (`std_`), preview chronological HTML progress reports, attach files, and send via Gmail
+              SMTP.
+            </p>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
