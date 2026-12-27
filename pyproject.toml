@@ -1,0 +1,83 @@
+[project]
+name = "toolkit-hub"
+version = "0.2.0"
+description = "Local web utility hub for YouTube downloads, lossless media partitioning and merging, PDF manipulation, and schedule/report management"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "flask>=3.1.3",
+    "imageio-ffmpeg>=0.6.0",
+    "pillow>=11.0.0",
+    "platformdirs>=4.3.0",
+    "pypdf>=5.0.0",
+    "reportlab>=4.2.0",
+    "yt-dlp>=2026.8.19",
+]
+
+[project.scripts]
+toolkit-hub = "toolkit_hub.cli:run"
+
+[dependency-groups]
+dev = [
+    "poethepoet>=0.38.0",
+    "pytest>=8.3.0",
+]
+e2e = [
+    { include-group = "dev" },
+    "playwright>=1.50.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.0,<0.12"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers --import-mode=importlib"
+markers = [
+    "unit: fast isolated unit and Flask test-client API tests under tests/unit/",
+    "e2e: all live-server end-to-end tests under tests/e2e/ using temporary app-data",
+    "e2e_api: full-stack live HTTP E2E tests with real FFmpeg, PDF, and SQLite (no browser)",
+    "e2e_ui: headless Playwright browser UI E2E tests (requires the e2e dependency group)",
+]
+
+[tool.poe]
+executor.type = "virtualenv"
+
+[tool.poe.tasks.serve]
+help = "Start Toolkit Hub HTTP server against OS user app-data"
+cmd = "toolkit-hub"
+
+[tool.poe.tasks.test]
+help = "Run fast unit and isolated API tests (tests/unit)"
+cmd = "pytest tests/unit"
+
+[tool.poe.tasks.e2e-api]
+help = "Run full-stack live-server E2E tests (real FFmpeg, PDF, SQLite)"
+cmd = "pytest -m e2e_api"
+
+[tool.poe.tasks.e2e-ui]
+help = "Run headless Playwright browser UI E2E tests (requires e2e group)"
+cmd = "pytest -m e2e_ui"
+
+[tool.poe.tasks.e2e-ui-headed]
+help = "Run Playwright browser UI E2E tests with visible browser window"
+cmd = "pytest -m e2e_ui -v"
+env = { E2E_HEADED = "1" }
+
+[tool.poe.tasks.e2e]
+help = "Run complete E2E suite (live-server API + browser UI)"
+cmd = "pytest tests/e2e"
+
+[tool.poe.tasks.test-all]
+help = "Run the entire test pyramid (unit + live E2E + browser UI)"
+cmd = "pytest"
+
+[tool.poe.tasks.sandbox]
+help = "Launch Toolkit Hub against a temporary app-data directory seeded with dummy data"
+cmd = "toolkit-hub --sandbox"
+
+[tool.poe.tasks.build]
+help = "Build sdist and wheel distributions via uv build"
+cmd = "uv build"
+executor = "simple"

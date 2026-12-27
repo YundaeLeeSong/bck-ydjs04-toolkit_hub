@@ -1,0 +1,17 @@
+# Normalize text files consistently across Windows, macOS, and Linux
+* text=auto
+
+# Source files, configs, Markdown docs, and container files use LF
+*.py            text eol=lf
+*.toml          text eol=lf
+*.yaml          text eol=lf
+*.yml           text eol=lf
+*.md            text eol=lf
+*.sh            text eol=lf
+Dockerfile      text eol=lf
+
+# Windows batch launchers require CRLF
+*.bat           text eol=crlf
+
+# Mark uv lockfile as generated for cleaner Git diffs
+uv.lock         text eol=lf linguist-generated=true

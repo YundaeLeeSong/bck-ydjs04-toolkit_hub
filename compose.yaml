@@ -1,0 +1,21 @@
+services:
+  toolkit-hub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: toolkit-hub
+    ports:
+      - "5000:5000"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=5000
+      - FLASK_DEBUG=0
+      - TOOLKIT_HUB_DATA_DIR=/var/lib/toolkit-hub
+      - TOOLKIT_HUB_CACHE_DIR=/var/cache/toolkit-hub
+      - TZ=${TZ:-America/New_York}
+    volumes:
+      - toolkit-hub-data:/var/lib/toolkit-hub
+    restart: unless-stopped
+
+volumes:
+  toolkit-hub-data:

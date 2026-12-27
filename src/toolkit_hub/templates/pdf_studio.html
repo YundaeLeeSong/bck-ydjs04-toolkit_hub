@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}PDF Studio - Toolkit Hub{% endblock %}
+
+{% block content %}
+  <!-- [PDF Studio Top Banner] -->
+  <section class="app-card mb-4">
+    <div class="app-card-body py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <span class="hub-icon flex-shrink-0" style="background-color: #fef2f2; color: #b91c1c; width: 44px; height: 44px; font-size: 1.25rem;">
+          <i class="bi bi-file-earmark-pdf-fill"></i>
+        </span>
+        <div>
+          <span class="badge bg-danger-subtle text-danger border border-danger-subtle text-uppercase fw-bold mb-1" style="font-size: 0.7rem;">PDF Studio</span>
+          <h1 class="h5 fw-bold mb-0">Split, Merge &amp; Endorse PDFs</h1>
+          <p class="small text-secondary mb-0">Stage PDFs locally, split by cut points or page ranges, merge in custom order, or apply rotated circular endorsement stamps.</p>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-light text-secondary border px-3 py-2">
+          <strong id="pdfStagedCount">0</strong> Staged PDFs
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- [Step 1] Stage & Inspect Local PDF Documents -->
+  <section class="app-card mb-4">
+    <div class="app-card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h2 class="h6 mb-0 fw-bold"><i class="bi bi-folder-plus text-danger me-2"></i>1. Stage &amp; Manage PDFs</h2>
+        <span class="small text-muted">Upload files or stage a local disk path into the PDF Studio workspace</span>
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-secondary" onclick="PdfStudio.refreshFiles()">
+        <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+      </button>
+    </div>
+
+    <div class="app-card-body">
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label for="pdfUploadInput" class="form-label small fw-semibold">Upload PDF File(s)</label>
+          <div class="input-group input-group-sm">
+            <input type="file" id="pdfUploadInput" class="form-control" accept=".pdf,application/pdf" multiple>
+            <button type="button" class="btn btn-danger fw-semibold" onclick="PdfStudio.uploadSelected()">
+              <i class="bi bi-upload me-1"></i>Stage Upload
+            </button>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label for="pdfPathInput" class="form-label small fw-semibold">Or Stage Local Disk Path</label>
+          <div class="input-group input-group-sm">
+            <input type="text" id="pdfPathInput" class="form-control" placeholder="e.g. C:\Docs\report.pdf">
+            <button type="button" class="btn btn-outline-dark fw-semibold" onclick="PdfStudio.stagePath()">
+              <i class="bi bi-hdd me-1"></i>Stage Path
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="pdfStageFeedback" class="small mb-2 d-none"></div>
+
+      <div id="pdfFilesList" class="list-group list-group-flush border rounded-3">
+        <div class="list-group-item text-muted small py-3 text-center">No PDF documents staged yet.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- [Step 2] Tabbed PDF Operations: Split, Merge, Endorse -->
+  <section class="app-card">
+    <div class="app-card-header pb-0 border-bottom-0">
+      <ul class="nav nav-tabs card-header-tabs" id="pdfOperationTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active fw-semibold" id="tab-split-btn" data-bs-toggle="tab" data-bs-target="#tab-split" type="button" role="tab">
+            <i class="bi bi-scissors me-1 text-danger"></i>1. Split PDF
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link fw-semibold" id="tab-merge-btn" data-bs-toggle="tab" data-bs-target="#tab-merge" type="button" role="tab">
+            <i class="bi bi-files me-1 text-primary"></i>2. Merge PDFs
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link fw-semibold" id="tab-endorse-btn" data-bs-toggle="tab" data-bs-target="#tab-endorse" type="button" role="tab">
+            <i class="bi bi-patch-check-fill me-1 text-success"></i>3. Endorse / Stamp
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div class="app-card-body tab-content">
+      <!-- [Tab 1] Split PDF -->
+      <div class="tab-pane fade show active" id="tab-split" role="tabpanel">
+        <div class="row g-3 mb-3">
+          <div class="col-md-5">
+            <label for="pdfSplitSource" class="form-label small fw-semibold">Source PDF</label>
+            <select id="pdfSplitSource" class="form-select form-select-sm"></select>
+          </div>
+          <div class="col-md-4">
+            <label for="pdfSplitMode" class="form-label small fw-semibold">Split Mode</label>
+            <select id="pdfSplitMode" class="form-select form-select-sm" onchange="PdfStudio.toggleSplitMode()">
+              <option value="cut_points">Cut Points + Suffixes (Contiguous)</option>
+              <option value="page_ranges">Explicit Page Ranges (Start - End)</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label for="pdfSplitTarget" class="form-label small fw-semibold">Target Base Name (Optional)</label>
+            <input type="text" id="pdfSplitTarget" class="form-control form-control-sm" placeholder="Defaults to source name">
+          </div>
+        </div>
+
+        <!-- Cut Points Panel -->
+        <div id="splitCutPointsPanel" class="border rounded-3 p-3 bg-light mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-bold">Cut Points (1-based starting pages; pages before first cut become <code>_first</code>)</span>
+            <button type="button" class="btn btn-sm btn-outline-success" onclick="PdfStudio.addCutPointRow()">
+              <i class="bi bi-plus-lg me-1"></i>Add Cut Point
+            </button>
+          </div>
+          <div id="splitCutPointsRows" class="d-flex flex-column gap-2"></div>
+        </div>
+
+        <!-- Page Ranges Panel -->
+        <div id="splitPageRangesPanel" class="border rounded-3 p-3 bg-light mb-3 d-none">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-bold">Explicit 1-based Inclusive Page Ranges</span>
+            <button type="button" class="btn btn-sm btn-outline-success" onclick="PdfStudio.addPageRangeRow()">
+              <i class="bi bi-plus-lg me-1"></i>Add Range
+            </button>
+          </div>
+          <div id="splitPageRangesRows" class="d-flex flex-column gap-2 mb-2"></div>
+          <div class="form-check form-check-sm">
+            <input class="form-check-input" type="checkbox" id="pdfSplitIncludeRemaining">
+            <label class="form-check-label small" for="pdfSplitIncludeRemaining">Also export remaining pages after the last end page</label>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="pdfSplitStageOutput">
+            <label class="form-check-label small" for="pdfSplitStageOutput">Stage split parts in PDF Studio workspace</label>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm px-4 fw-semibold" onclick="PdfStudio.runSplit()">
+            <i class="bi bi-scissors me-1"></i>Split PDF
+          </button>
+        </div>
+        <div id="pdfSplitResult" class="mt-3 d-none"></div>
+      </div>
+
+      <!-- [Tab 2] Merge PDFs -->
+      <div class="tab-pane fade" id="tab-merge" role="tabpanel">
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Available Staged PDFs (Click to Append)</label>
+            <div id="pdfMergePool" class="list-group border rounded-3" style="max-height:240px;overflow-y:auto;"></div>
+          </div>
+          <div class="col-md-6">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label small fw-semibold mb-0">Merge Order Sequence</label>
+              <div class="btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary" onclick="PdfStudio.shuffleMergeQueue()">Shuffle</button>
+                <button type="button" class="btn btn-outline-danger" onclick="PdfStudio.clearMergeQueue()">Clear</button>
+              </div>
+            </div>
+            <div id="pdfMergeSequence" class="list-group border rounded-3" style="max-height:240px;overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <div class="row g-3 align-items-end">
+          <div class="col-md-6">
+            <label for="pdfMergeTarget" class="form-label small fw-semibold">Target Output Filename (Optional)</label>
+            <input type="text" id="pdfMergeTarget" class="form-control form-control-sm" placeholder="e.g. combined_packet">
+          </div>
+          <div class="col-md-3">
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="checkbox" id="pdfMergeStageOutput">
+              <label class="form-check-label small" for="pdfMergeStageOutput">Stage merged PDF</label>
+            </div>
+          </div>
+          <div class="col-md-3 text-md-end">
+            <button type="button" class="btn btn-primary btn-sm px-4 fw-semibold" onclick="PdfStudio.runMerge()">
+              <i class="bi bi-files me-1"></i>Merge PDFs
+            </button>
+          </div>
+        </div>
+        <div id="pdfMergeResult" class="mt-3 d-none"></div>
+      </div>
+
+      <!-- [Tab 3] Endorse / Circular Stamp Overlay -->
+      <div class="tab-pane fade" id="tab-endorse" role="tabpanel">
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="pdfStampText" class="form-label small fw-semibold">Stamp Text</label>
+                <input type="text" id="pdfStampText" class="form-control form-control-sm" value="ENDORSED" oninput="PdfStudio.refreshStampPreview()">
+              </div>
+              <div class="col-md-3">
+                <label for="pdfStampColor" class="form-label small fw-semibold">Ink Color</label>
+                <select id="pdfStampColor" class="form-select form-select-sm" onchange="PdfStudio.refreshStampPreview()">
+                  <option value="red" selected>Red</option>
+                  <option value="blue">Blue</option>
+                  <option value="green">Green</option>
+                  <option value="navy">Navy</option>
+                  <option value="slate">Slate</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label for="pdfStampRotation" class="form-label small fw-semibold">Rotation (deg)</label>
+                <input type="number" id="pdfStampRotation" class="form-control form-control-sm" value="-25" min="-180" max="180" oninput="PdfStudio.refreshStampPreview()">
+              </div>
+              <div class="col-md-3">
+                <label for="pdfStampScale" class="form-label small fw-semibold">Scale</label>
+                <input type="number" id="pdfStampScale" class="form-control form-control-sm" value="0.8" step="0.1" min="0.2" max="2.5">
+              </div>
+              <div class="col-md-3">
+                <label for="pdfStampMargin" class="form-label small fw-semibold">Margin (in)</label>
+                <input type="number" id="pdfStampMargin" class="form-control form-control-sm" value="0.15" step="0.05" min="0" max="2">
+              </div>
+              <div class="col-md-3">
+                <label for="pdfStampScope" class="form-label small fw-semibold">Page Scope</label>
+                <select id="pdfStampScope" class="form-select form-select-sm" onchange="PdfStudio.toggleCustomPages()">
+                  <option value="all" selected>All Pages</option>
+                  <option value="first">First Page Only</option>
+                  <option value="last">Last Page Only</option>
+                  <option value="custom">Custom Pages</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label for="pdfStampCustomPages" class="form-label small fw-semibold">Custom Pages</label>
+                <input type="text" id="pdfStampCustomPages" class="form-control form-control-sm" placeholder="e.g. 1, 3-5" disabled>
+              </div>
+            </div>
+
+            <label class="form-label small fw-semibold">Select PDF File(s) to Endorse (Batch Supported)</label>
+            <div id="pdfEndorseCheckboxes" class="border rounded-3 p-2 mb-3" style="max-height:180px;overflow-y:auto;"></div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="pdfEndorseStageOutput">
+                <label class="form-check-label small" for="pdfEndorseStageOutput">Stage endorsed PDF(s) in workspace</label>
+              </div>
+              <button type="button" class="btn btn-success btn-sm px-4 fw-semibold" onclick="PdfStudio.runEndorse()">
+                <i class="bi bi-patch-check-fill me-1"></i>Endorse Selected PDF(s)
+              </button>
+            </div>
+          </div>
+
+          <div class="col-lg-4 d-flex flex-column align-items-center justify-content-center border rounded-3 bg-light p-3">
+            <span class="small fw-bold text-secondary mb-2">Live Circular Stamp Preview</span>
+            <img id="pdfStampPreviewImg" src="/api/pdf/stamp-preview?text=ENDORSED&color=red&rotation=-25" alt="Circular Stamp Preview" style="max-width:210px;max-height:210px;object-fit:contain;">
+          </div>
+        </div>
+        <div id="pdfEndorseResult" class="mt-3 d-none"></div>
+      </div>
+    </div>
+  </section>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/pdf_studio.js"></script>
+{% endblock %}
